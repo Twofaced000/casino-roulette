@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>皇家賭場輪盤 — Royal Casino Roulette</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Casino Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem">♦</div>
+        <div>
+          <h1>ROYAL ROULETTE</h1>
+          <span class="brand-sub">皇家標準賭場輪盤</span>
+        </div>
+      </div>
+
+      <div class="mode-controls">
+        <div class="segmented" role="group" aria-label="輪盤模式">
+          <button id="btn-european" class="seg-btn active" data-variant="european">歐式單零 (2.70%)</button>
+          <button id="btn-american" class="seg-btn" data-variant="american">美式雙零 (5.26%)</button>
+        </div>
+
+        <label class="toggle-pill" id="lapartage-wrap" title="歐式規則：開出 0 時，紅黑/單雙/大小退還一半本金，莊家優勢降至 1.35%">
+          <input type="checkbox" id="chk-lapartage" checked />
+          <span>法式分半 (La Partage)</span>
+        </label>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-sound" class="icon-btn" title="開關音效">🔊 音效</button>
+        <button id="btn-rules" class="icon-btn" title="查看賭場規則與賠率">📖 規則賠率</button>
+      </div>
+    </header>
+
+    <!-- Main Casino Floor -->
+    <main class="casino-floor">
+      <!-- Left Column: Wheel & Live Result -->
+      <section class="wheel-panel">
+        <div class="wheel-stage">
+          <canvas id="roulette-wheel" width="380" height="380"></canvas>
+          <div id="result-badge" class="result-badge hidden">
+            <span class="result-num">--</span>
+            <span class="result-meta">等待開獎</span>
+          </div>
+        </div>
+
+        <!-- Recent Numbers Strip -->
+        <div class="history-strip-wrap">
+          <div class="panel-label">
+            <span>近期開獎紀錄</span>
+            <span id="spin-count-label" class="muted">共 0 局</span>
+          </div>
+          <div id="history-strip" class="history-strip">
+            <span class="history-empty">尚未開獎，請放置籌碼開始遊戲</span>
+          </div>
+        </div>
+
+        <!-- Live Statistics -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-title">🔥 熱門號碼</div>
+            <div id="hot-numbers" class="mini-balls"><span class="muted">—</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">❄️ 冷門號碼</div>
+            <div id="cold-numbers" class="mini-balls"><span class="muted">—</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Bankroll, Felt Table & Controls -->
+      <section class="table-panel">
+        <!-- Bankroll & Info Bar -->
+        <div class="hud-bar">
+          <div class="hud-metric">
+            <span class="hud-label">持有籌碼 (BALANCE)</span>
+            <div class="hud-value-row">
+              <span id="val-balance" class="hud-value gold">$1,000</span>
+              <button id="btn-topup" class="mini-btn" title="補充 $1,000 籌碼">+ 補充</button>
+            </div>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">本局下注 (TOTAL BET)</span>
+            <span id="val-total-bet" class="hud-value">$0</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">上局派彩 (LAST WIN)</span>
+            <span id="val-last-win" class="hud-value muted">$0</span>
+          </div>
+        </div>
+
+        <!-- Hover Bet Hint Bar -->
+        <div class="bet-hint-bar">
+          <span id="bet-hint-text">將滑鼠移至號碼、格線或交點可預覽內圍／外圍注與賠率</span>
+          <span class="limits-text">限紅：內圍 $200 / 外圍 $1,000 / 單局 $5,000</span>
+        </div>
+
+        <!-- Interactive Felt Betting Table -->
+        <div class="felt-wrapper">
+          <div id="betting-table" class="betting-table"></div>
+        </div>
+
+        <!-- Toast / Payout Notification -->
+        <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+        <!-- Chip Selector & Action Bar -->
+        <div class="controls-bar">
+          <div class="chip-rack" role="radiogroup" aria-label="選擇籌碼面額">
+            <button class="chip-btn chip-1" data-value="1">$1</button>
+            <button class="chip-btn chip-5 active" data-value="5">$5</button>
+            <button class="chip-btn chip-25" data-value="25">$25</button>
+            <button class="chip-btn chip-100" data-value="100">$100</button>
+            <button class="chip-btn chip-500" data-value="500">$500</button>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-undo" class="act-btn" title="撤銷最後一筆下注">↩ 撤銷</button>
+            <button id="btn-clear" class="act-btn" title="清空桌上所有籌碼">✕ 清空</button>
+            <button id="btn-rebet" class="act-btn" title="重複上一局下注">⟳ 重複</button>
+            <button id="btn-double" class="act-btn" title="將目前下注加倍">2× 加倍</button>
+            <button id="btn-spin" class="spin-btn">旋轉輪盤 SPIN</button>
+          </div>
+        </div>
+
+        <!-- Detailed Last Spin Breakdown -->
+        <div id="payout-breakdown" class="payout-breakdown hidden">
+          <div class="panel-label">
+            <span>本局派彩明細</span>
+            <span id="breakdown-summary"></span>
+          </div>
+          <div id="breakdown-list" class="breakdown-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Rules & Payouts Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">賭場輪盤規則與標準賠率</h2>
+        <button id="btn-close-rules" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rules-section">
+          <h3>歐式 vs 美式輪盤</h3>
+          <ul>
+            <li><strong>歐式單零輪盤 (European)</strong>：共 37 格（<code>0</code> 與 <code>1–36</code>），莊家優勢 <strong>2.70%</strong>。</li>
+            <li><strong>法式分半規則 (La Partage)</strong>：於歐式模式啟用時，若開出 <code>0</code>，所有 1:1 外圍等額注（紅/黑、單/雙、大/小）退還一半本金，莊家優勢降至 <strong>1.35%</strong>。</li>
+            <li><strong>美式雙零輪盤 (American)</strong>：共 38 格（<code>0</code>、<code>00</code> 與 <code>1–36</code>），莊家優勢 <strong>5.26%</strong>。</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h3>標準賠率表 (Payout Table)</h3>
+          <table class="payout-table">
+            <thead>
+              <tr>
+                <th>下注類型</th>
+                <th>涵蓋號碼數</th>
+                <th>賠率</th>
+                <th>下注方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>直注 (Straight Up)</td><td>1</td><td><strong>35 : 1</strong></td><td>點擊單一號碼格中央</td></tr>
+              <tr><td>分注 (Split)</td><td>2</td><td><strong>17 : 1</strong></td><td>點擊相鄰兩號碼的分隔線</td></tr>
+              <tr><td>街注 / 三號注 (Street / Trio)</td><td>3</td><td><strong>11 : 1</strong></td><td>點擊每列底線，或 0-1-2 / 0-2-3 交界</td></tr>
+              <tr><td>角注 / 頭四注 (Corner / Basket)</td><td>4</td><td><strong>8 : 1</strong></td><td>點擊四個號碼的十字交點，或 0-1-2-3 交點</td></tr>
+              <tr><td>五號注 (Top Line, 美式)</td><td>5</td><td><strong>6 : 1</strong></td><td>美式模式點擊 0-00-1-2-3 交界</td></tr>
+              <tr><td>六線注 (Six Line)</td><td>6</td><td><strong>5 : 1</strong></td><td>點擊相鄰兩列底線的十字交點</td></tr>
+              <tr><td>列注 / 打注 (Column / Dozen)</td><td>12</td><td><strong>2 : 1</strong></td><td>點擊右側 2:1 或下方 1st / 2nd / 3rd 12</td></tr>
+              <tr><td>紅黑 / 單雙 / 大小</td><td>18</td><td><strong>1 : 1</strong></td><td>點擊底部外圍下注區</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/roulette-engine.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/wheel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
