@@ -31,6 +31,7 @@
       </div>
 
       <div class="header-actions">
+        <button id="btn-records" class="icon-btn gold-outline" title="查看完整遊戲紀錄與匯出報表">📊 戰績紀錄</button>
         <button id="btn-sound" class="icon-btn" title="開關音效">🔊 音效</button>
         <button id="btn-rules" class="icon-btn" title="查看賭場規則與賠率">📖 規則賠率</button>
       </div>
@@ -79,8 +80,8 @@
           <div class="hud-metric">
             <span class="hud-label">持有籌碼 (BALANCE)</span>
             <div class="hud-value-row">
-              <span id="val-balance" class="hud-value gold">$1,000</span>
-              <button id="btn-topup" class="mini-btn" title="補充 $1,000 籌碼">+ 補充</button>
+              <span id="val-balance" class="hud-value gold">$10,000</span>
+              <button id="btn-topup" class="mini-btn" title="補充 $10,000 籌碼">+ 補充</button>
             </div>
           </div>
           <div class="hud-metric">
@@ -182,9 +183,109 @@
     </div>
   </div>
 
+  <!-- Records & Export Modal -->
+  <div id="records-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="records-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="records-title">📊 賭場戰績紀錄與匯出</h2>
+        <button id="btn-close-records" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Export Toolbar -->
+        <div class="export-toolbar">
+          <div class="export-group">
+            <button id="btn-export-png" class="export-btn primary">🖼️ 匯出戰績圖片 (PNG)</button>
+            <button id="btn-export-csv" class="export-btn">📄 匯出 CSV (Excel)</button>
+            <button id="btn-export-json" class="export-btn">💾 匯出 JSON</button>
+          </div>
+          <button id="btn-reset-records" class="export-btn danger" title="清除所有紀錄並重置籌碼為 $10,000">🗑️ 重置紀錄</button>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">初始籌碼</span>
+            <span id="rec-initial" class="kpi-val">$10,000</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">目前餘額</span>
+            <span id="rec-balance" class="kpi-val gold">$10,000</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">累計淨損益</span>
+            <span id="rec-net" class="kpi-val">$0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">總局數 / 勝率</span>
+            <span id="rec-spins" class="kpi-val">0 局 (0.0%)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">總押注 / 總返還</span>
+            <span id="rec-volume" class="kpi-val">$0 / $0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">單局最大淨贏</span>
+            <span id="rec-best" class="kpi-val win">$0</span>
+          </div>
+        </div>
+
+        <!-- Color Distribution -->
+        <div class="dist-section">
+          <div class="panel-label">
+            <span>開獎顏色分布</span>
+            <span id="rec-color-text" class="muted">紅 0 | 黑 0 | 綠 0</span>
+          </div>
+          <div class="dist-bar">
+            <div id="dist-red" class="dist-seg red" style="width: 0%"></div>
+            <div id="dist-black" class="dist-seg black" style="width: 0%"></div>
+            <div id="dist-green" class="dist-seg green" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Bankroll Trend Chart -->
+        <div class="chart-section">
+          <div class="panel-label">
+            <span>籌碼走勢圖 (Bankroll Trend)</span>
+            <span class="muted">虛線為初始基準 $10,000</span>
+          </div>
+          <canvas id="bankroll-chart" class="bankroll-chart"></canvas>
+        </div>
+
+        <!-- Full Spin History Table -->
+        <div class="records-table-section">
+          <div class="panel-label">
+            <span>完整開獎與下注紀錄</span>
+            <span id="rec-table-count" class="muted">0 筆</span>
+          </div>
+          <div class="records-table-wrap">
+            <table class="payout-table records-table">
+              <thead>
+                <tr>
+                  <th>局數</th>
+                  <th>時間</th>
+                  <th>模式</th>
+                  <th>開獎</th>
+                  <th>押注</th>
+                  <th>返還</th>
+                  <th>淨損益</th>
+                  <th>餘額</th>
+                  <th>下注明細</th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody">
+                <tr><td colspan="9" class="empty-row">尚無遊戲紀錄</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/roulette-engine.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/wheel.js"></script>
+  <script src="js/exporter.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

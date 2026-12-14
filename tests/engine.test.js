@@ -134,5 +134,35 @@ test('RouletteGame session: betting, undo, double, rebet, limits, and bankroll a
   assert.strictEqual(overLimit.ok, false);
 });
 
+test('Default initial balance is 10000 and session records/summary/serialization work', () => {
+  const game = new Engine.RouletteGame();
+  assert.strictEqual(game.initialBalance, 10000);
+  assert.strictEqual(game.balance, 10000);
+
+  const red = { id: 'outside-red', type: 'red', label: '紅', numbers: Engine.getOutsideBetNumbers('red') };
+  game.placeBet(red, 100);
+  const res = game.spin('32'); // 32 is red -> win +100
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.result.round, 1);
+  assert.strictEqual(res.result.balanceAfter, 10100);
+
+  const summary = game.getSessionSummary();
+  assert.strictEqual(summary.totalSpins, 1);
+  assert.strictEqual(summary.winningSpins, 1);
+  assert.strictEqual(summary.winRate, 100);
+  assert.strictEqual(summary.netProfit, 100);
+  assert.strictEqual(summary.redCount, 1);
+
+  const snapshot = game.exportState();
+  const restored = new Engine.RouletteGame();
+  assert.strictEqual(restored.loadState(snapshot), true);
+  assert.strictEqual(restored.balance, 10100);
+  assert.strictEqual(restored.spinHistory.length, 1);
+
+  restored.resetSession();
+  assert.strictEqual(restored.balance, 10000);
+  assert.strictEqual(restored.spinHistory.length, 0);
+});
+
 console.log(`\nAll ${passed} tests passed!`);
 

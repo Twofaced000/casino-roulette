@@ -219,16 +219,22 @@
       const cfg = config || {};
       this.variant = cfg.variant === 'american' ? 'american' : 'european';
       this.laPartage = cfg.laPartage !== undefined ? Boolean(cfg.laPartage) : true;
-      this.balance = cfg.initialBalance !== undefined ? cfg.initialBalance : 1000;
+      this.initialBalance = cfg.initialBalance !== undefined ? cfg.initialBalance : 10000;
+      this.balance = this.initialBalance;
       this.limits = { ...DEFAULT_LIMITS, ...(cfg.limits || {}) };
       this.bets = new Map(); // key: bet.id -> bet object
       this.betHistoryStack = []; // for Undo
       this.lastRoundBets = []; // for Rebet
-      this.spinHistory = []; // array of { number, color, netProfit, totalWagered, totalReturn, timestamp }
+      this.spinHistory = []; // array of full spin records (newest first)
       this.stats = {
         totalSpins: 0,
+        winningSpins: 0,
         totalWagered: 0,
         totalReturned: 0,
+        biggestWin: 0,
+        redCount: 0,
+        blackCount: 0,
+        greenCount: 0,
         numberCounts: {}
       };
     }
@@ -390,17 +396,26 @@
 
       // Update stats
       this.stats.totalSpins += 1;
+      if (settlement.netProfit > 0) this.stats.winningSpins += 1;
+      if (settlement.netProfit > this.stats.biggestWin) this.stats.biggestWin = settlement.netProfit;
       this.stats.totalWagered += settlement.totalWagered;
       this.stats.totalReturned += settlement.totalReturn;
+      if (outcome.color === 'red') this.stats.redCount += 1;
+      else if (outcome.color === 'black') this.stats.blackCount += 1;
+      else this.stats.greenCount += 1;
       this.stats.numberCounts[outcome.number] = (this.stats.numberCounts[outcome.number] || 0) + 1;
 
       const record = {
+        round: this.stats.totalSpins,
+        variant: this.variant,
+        laPartage: this.laPartage,
         ...settlement,
+        balanceAfter: this.balance,
         wheelIndex: outcome.wheelIndex,
         timestamp: Date.now()
       };
       this.spinHistory.unshift(record);
-      if (this.spinHistory.length > 100) this.spinHistory.pop();
+      if (this.spinHistory.length > 1000) this.spinHistory.pop();
 
       return { ok: true, result: record };
     }
@@ -408,6 +423,84 @@
     topUp(amount) {
       if (amount <= 0) return;
       this.balance += amount;
+    }
+
+    resetSession() {
+      this.bets.clear();
+      this.betHistoryStack = [];
+      this.lastRoundBets = [];
+      this.spinHistory = [];
+      this.balance = this.initialBalance;
+      this.stats = {
+        totalSpins: 0,
+        winningSpins: 0,
+        totalWagered: 0,
+        totalReturned: 0,
+        biggestWin: 0,
+        redCount: 0,
+        blackCount: 0,
+        greenCount: 0,
+        numberCounts: {}
+      };
+    }
+
+    getSessionSummary() {
+      const s = this.stats;
+      const netProfit = s.totalReturned - s.totalWagered;
+      const winRate = s.totalSpins > 0 ? (s.winningSpins / s.totalSpins) * 100 : 0;
+      return {
+        variant: this.variant,
+        laPartage: this.laPartage,
+        initialBalance: this.initialBalance,
+        currentBalance: this.balance,
+        totalSpins: s.totalSpins,
+        winningSpins: s.winningSpins,
+        winRate,
+        totalWagered: s.totalWagered,
+        totalReturned: s.totalReturned,
+        netProfit,
+        biggestWin: s.biggestWin,
+        redCount: s.redCount,
+        blackCount: s.blackCount,
+        greenCount: s.greenCount
+      };
+    }
+
+    exportState() {
+      return {
+        version: 1,
+        variant: this.variant,
+        laPartage: this.laPartage,
+        initialBalance: this.initialBalance,
+        balance: this.balance,
+        spinHistory: this.spinHistory,
+        stats: this.stats
+      };
+    }
+
+    loadState(data) {
+      if (!data || typeof data !== 'object') return false;
+      this.variant = data.variant === 'american' ? 'american' : 'european';
+      this.laPartage = data.laPartage !== undefined ? Boolean(data.laPartage) : true;
+      this.initialBalance = typeof data.initialBalance === 'number' ? data.initialBalance : 10000;
+      this.balance = typeof data.balance === 'number' ? data.balance : this.initialBalance;
+      this.spinHistory = Array.isArray(data.spinHistory) ? data.spinHistory.slice(0, 1000) : [];
+      if (data.stats && typeof data.stats === 'object') {
+        this.stats = {
+          totalSpins: data.stats.totalSpins || 0,
+          winningSpins: data.stats.winningSpins || 0,
+          totalWagered: data.stats.totalWagered || 0,
+          totalReturned: data.stats.totalReturned || 0,
+          biggestWin: data.stats.biggestWin || 0,
+          redCount: data.stats.redCount || 0,
+          blackCount: data.stats.blackCount || 0,
+          greenCount: data.stats.greenCount || 0,
+          numberCounts: data.stats.numberCounts || {}
+        };
+      }
+      this.bets.clear();
+      this.betHistoryStack = [];
+      return true;
     }
 
     getHotAndColdNumbers(count) {

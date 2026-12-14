@@ -160,6 +160,176 @@ body {
   border-color: var(--gold);
 }
 
+.icon-btn.gold-outline {
+  border-color: var(--gold);
+  background: rgba(229, 193, 88, 0.14);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* Records Modal & Export Styles */
+.modal-wide {
+  max-width: 960px;
+}
+
+.export-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.export-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  color: var(--text-main);
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.export-btn:hover {
+  background: rgba(229, 193, 88, 0.18);
+  border-color: var(--gold);
+}
+
+.export-btn.primary {
+  background: linear-gradient(135deg, #f5d97e, #c59826);
+  color: #1a1102;
+  border: none;
+}
+
+.export-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.export-btn.danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.export-btn.danger:hover {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: #f87171;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi-card {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.kpi-val {
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-val.gold { color: var(--gold-bright); }
+.kpi-val.win { color: #4ade80; }
+.kpi-val.lose { color: #f87171; }
+
+.dist-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+}
+
+.dist-seg.red { background: var(--red); }
+.dist-seg.black { background: #272932; }
+.dist-seg.green { background: var(--green); }
+
+.bankroll-chart {
+  width: 100%;
+  height: 170px;
+  display: block;
+}
+
+.records-table-wrap {
+  max-height: 290px;
+  overflow: auto;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.records-table th {
+  position: sticky;
+  top: 0;
+  background: #0a2017;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.records-table td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.records-table td.details-cell {
+  white-space: normal;
+  min-width: 180px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.records-table .empty-row {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-muted);
+}
+
+.rec-pill {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.rec-pill.red { background: var(--red); }
+.rec-pill.black { background: var(--black); border: 1px solid #444; }
+.rec-pill.green { background: var(--green); }
+
+.text-win { color: #4ade80; font-weight: 700; }
+.text-lose { color: #f87171; font-weight: 700; }
+
 /* Main Grid */
 .casino-floor {
   display: grid;

@@ -4,12 +4,28 @@
 (function () {
   'use strict';
 
+  const STORAGE_KEY = 'royal_roulette_session_v2';
   const Engine = window.RouletteEngine;
+  const Exporter = window.RouletteExporter;
   const game = new Engine.RouletteGame({
     variant: 'european',
     laPartage: true,
-    initialBalance: 1000
+    initialBalance: 10000
   });
+
+  // Restore saved session if present
+  try {
+    const savedRaw = localStorage.getItem(STORAGE_KEY);
+    if (savedRaw) {
+      game.loadState(JSON.parse(savedRaw));
+    }
+  } catch (_) {}
+
+  function persistSession() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(game.exportState()));
+    } catch (_) {}
+  }
 
   const sound = new window.SoundManager();
   const wheelCanvas = document.getElementById('roulette-wheel');
@@ -47,6 +63,15 @@
   const btnRules = document.getElementById('btn-rules');
   const btnCloseRules = document.getElementById('btn-close-rules');
   const rulesModal = document.getElementById('rules-modal');
+  const btnRecords = document.getElementById('btn-records');
+  const btnCloseRecords = document.getElementById('btn-close-records');
+  const recordsModal = document.getElementById('records-modal');
+  const btnExportPng = document.getElementById('btn-export-png');
+  const btnExportCsv = document.getElementById('btn-export-csv');
+  const btnExportJson = document.getElementById('btn-export-json');
+  const btnResetRecords = document.getElementById('btn-reset-records');
+  const bankrollChartCanvas = document.getElementById('bankroll-chart');
+  const recordsTbody = document.getElementById('records-tbody');
   const btnTopUp = document.getElementById('btn-topup');
   const btnUndo = document.getElementById('btn-undo');
   const btnClear = document.getElementById('btn-clear');
@@ -483,6 +508,7 @@
     await wheel.spinTo(result.wheelIndex, 4600);
 
     isSpinning = false;
+    persistSession();
     renderChips();
     updateHUD();
     renderHistoryAndStats();
@@ -575,15 +601,110 @@
   btnSpin.addEventListener('click', handleSpin);
 
   btnTopUp.addEventListener('click', () => {
-    game.topUp(1000);
+    game.topUp(10000);
+    persistSession();
     sound.playWin(false);
     updateHUD();
-    showToast('已補充 $1,000 賭場籌碼！', 'win');
+    showToast('已補充 $10,000 賭場籌碼！', 'win');
+  });
+
+  function renderRecordsModal() {
+    const s = game.getSessionSummary();
+    document.getElementById('rec-initial').textContent = formatMoney(s.initialBalance);
+    document.getElementById('rec-balance').textContent = formatMoney(s.currentBalance);
+
+    const netEl = document.getElementById('rec-net');
+    netEl.textContent = Exporter.formatSignedMoney(s.netProfit);
+    netEl.className = 'kpi-val ' + (s.netProfit > 0 ? 'win' : s.netProfit < 0 ? 'lose' : '');
+
+    document.getElementById('rec-spins').textContent = `${s.totalSpins} 局 (${s.winRate.toFixed(1)}%)`;
+    document.getElementById('rec-volume').textContent = `${formatMoney(s.totalWagered)} / ${formatMoney(s.totalReturned)}`;
+    document.getElementById('rec-best').textContent = formatMoney(s.biggestWin);
+
+    document.getElementById('rec-color-text').textContent = `紅 ${s.redCount} | 黑 ${s.blackCount} | 綠 ${s.greenCount}`;
+    const totalColors = s.redCount + s.blackCount + s.greenCount;
+    document.getElementById('dist-red').style.width = totalColors ? `${(s.redCount / totalColors) * 100}%` : '0%';
+    document.getElementById('dist-black').style.width = totalColors ? `${(s.blackCount / totalColors) * 100}%` : '0%';
+    document.getElementById('dist-green').style.width = totalColors ? `${(s.greenCount / totalColors) * 100}%` : '0%';
+
+    document.getElementById('rec-table-count').textContent = `${game.spinHistory.length} 筆`;
+
+    if (game.spinHistory.length === 0) {
+      recordsTbody.innerHTML = '<tr><td colspan="9" class="empty-row">尚無遊戲紀錄，開始遊玩後會自動記錄每一局</td></tr>';
+    } else {
+      recordsTbody.innerHTML = game.spinHistory
+        .map((r, idx) => {
+          const modeTxt = r.variant === 'american' ? '美式' : (r.laPartage ? '歐式(分半)' : '歐式');
+          const netCls = r.netProfit > 0 ? 'text-win' : r.netProfit < 0 ? 'text-lose' : '';
+          const detailsTxt = (r.details || [])
+            .map((d) => `${d.label}($${d.amount})`)
+            .join('、');
+          return `<tr>
+            <td>#${r.round || (game.spinHistory.length - idx)}</td>
+            <td>${Exporter.formatTimeShort(r.timestamp)}</td>
+            <td>${modeTxt}</td>
+            <td><span class="rec-pill ${r.winningColor}">${r.winningNumber}</span></td>
+            <td>${formatMoney(r.totalWagered)}</td>
+            <td>${formatMoney(r.totalReturn)}</td>
+            <td class="${netCls}">${Exporter.formatSignedMoney(r.netProfit)}</td>
+            <td>${formatMoney(r.balanceAfter !== undefined ? r.balanceAfter : 0)}</td>
+            <td class="details-cell">${detailsTxt}</td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    requestAnimationFrame(() => {
+      Exporter.renderChartCanvas(bankrollChartCanvas, game.spinHistory, s.initialBalance);
+    });
+  }
+
+  btnRecords.addEventListener('click', () => {
+    recordsModal.classList.remove('hidden');
+    renderRecordsModal();
+  });
+
+  btnCloseRecords.addEventListener('click', () => recordsModal.classList.add('hidden'));
+  recordsModal.addEventListener('click', (e) => {
+    if (e.target === recordsModal) recordsModal.classList.add('hidden');
+  });
+
+  btnExportPng.addEventListener('click', () => {
+    Exporter.exportReportImage(game);
+    showToast('已匯出戰績報表圖片 (PNG)！', 'win');
+  });
+
+  btnExportCsv.addEventListener('click', () => {
+    Exporter.exportCSV(game);
+    showToast('已匯出 Excel 相容紀錄檔 (CSV)！', 'win');
+  });
+
+  btnExportJson.addEventListener('click', () => {
+    Exporter.exportJSON(game);
+    showToast('已匯出完整戰績檔 (JSON)！', 'win');
+  });
+
+  btnResetRecords.addEventListener('click', () => {
+    if (isSpinning) return;
+    if (!window.confirm('確定要清除所有戰績紀錄並將籌碼重置為 $10,000 嗎？')) return;
+    game.resetSession();
+    persistSession();
+    clearWinnerFlash();
+    resultBadge.classList.add('hidden');
+    breakdownBox.classList.add('hidden');
+    valLastWin.textContent = '$0';
+    valLastWin.className = 'hud-value muted';
+    renderChips();
+    updateHUD();
+    renderHistoryAndStats();
+    renderRecordsModal();
+    showToast('已重置戰績紀錄，籌碼恢復為 $10,000', 'info');
   });
 
   function switchVariant(variant) {
     if (isSpinning) return;
     game.setVariant(variant);
+    persistSession();
     wheel.setVariant(variant);
     btnEuropean.classList.toggle('active', variant === 'european');
     btnAmerican.classList.toggle('active', variant === 'american');
@@ -599,6 +720,7 @@
 
   chkLaPartage.addEventListener('change', () => {
     game.setLaPartage(chkLaPartage.checked);
+    persistSession();
     showToast(
       chkLaPartage.checked ? '已啟用法式分半規則 (La Partage)' : '已關閉法式分半規則',
       'info'
@@ -617,6 +739,13 @@
   });
 
   window.addEventListener('resize', () => wheel.resize());
+
+  // Sync initial UI with restored state
+  btnEuropean.classList.toggle('active', game.variant === 'european');
+  btnAmerican.classList.toggle('active', game.variant === 'american');
+  laPartageWrap.classList.toggle('disabled', game.variant === 'american');
+  chkLaPartage.checked = game.laPartage;
+  wheel.setVariant(game.variant);
 
   // Initialize
   buildBettingTable();
